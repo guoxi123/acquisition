@@ -39,6 +39,7 @@ export default function LoginPage() {
           <input
             className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/20"
             placeholder="手机号（超管可用用户名）"
+            autoComplete="username"
             value={account}
             onChange={(e) => setAccount(e.target.value)}
             required
@@ -47,6 +48,7 @@ export default function LoginPage() {
             type="password"
             className="w-full rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3 text-sm text-white placeholder-zinc-500 outline-none transition focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/20"
             placeholder="密码"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

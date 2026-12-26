@@ -18,13 +18,10 @@ def make_uuid():
     return lambda: str(uuid.uuid4())
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(autouse=True)
 async def test_engine():
-    """session-scoped：在测试 event loop 上创建新 engine + sessionmaker，
-    替换 db_mod 的全局 engine（import 时创建的绑定到旧 loop）。
-
-    pytest-asyncio session scope 确保所有测试共用同一个 event loop，
-    asyncpg 连接池绑定到该 loop，避免 'attached to a different loop'。
+    """function-scoped：每个测试在各自 event loop 上创建新 engine + sessionmaker，
+    替换 db_mod 的全局 engine（import 时创建的绑定到旧 loop），避免测试间状态串扰。
     """
     # 先 dispose 旧 engine（import 时创建的）
     await db_mod.engine.dispose()

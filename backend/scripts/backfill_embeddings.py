@@ -4,8 +4,8 @@
     .venv/bin/python scripts/backfill_embeddings.py --table sellers
     .venv/bin/python scripts/backfill_embeddings.py --table products
 
-分页游标扫 embedding IS NULL 的行，批量调 SiliconFlow /embeddings 后 UPDATE。
-失败的批次跳过并打印，可重跑（幂等：只碰 NULL 行）。
+分页扫描全表，批量调 SiliconFlow /embeddings 后 UPDATE。
+失败的批次跳过并打印，可重跑刷新全部 embedding。
 """
 
 import argparse
@@ -39,7 +39,6 @@ async def run(table: str) -> None:
                 rows = (
                     await db.execute(
                         select(model)
-                        .where(model.embedding.is_(None))
                         .order_by(pk)
                         .limit(BATCH)
                     )

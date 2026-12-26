@@ -43,6 +43,11 @@ export default function HomePage() {
       title: "数据去重复用",
       desc: "多层缓存策略，7-14 天内同品类查询直接复用，省时间省费用",
     },
+    {
+      icon: "🔗",
+      title: "会话只读分享",
+      desc: "一键生成只读链接，把筛选结果与对话过程同步给团队成员",
+    },
   ];
 
   const steps = [

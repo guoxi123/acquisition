@@ -19,8 +19,8 @@ from app.utils.logger import logger
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 _PHONE_RE = re.compile(r"^1[3-9]\d{9}$")
-_SMS_TTL_MINUTES = 5
-_RESEND_INTERVAL_SECONDS = 60
+_SMS_TTL_MINUTES = 60
+_RESEND_INTERVAL_SECONDS = 5
 
 
 class SmsSendReq(BaseModel):
@@ -36,6 +36,7 @@ class RegisterReq(BaseModel):
 class LoginReq(BaseModel):
     account: str  # 手机号或用户名（兼容超管）
     password: str
+    remember_me: bool = False
 
 
 def _user_out(u: User) -> dict:
@@ -93,7 +94,6 @@ async def register(req: RegisterReq) -> dict:
                 .where(
                     SmsCode.phone == phone,
                     SmsCode.code == req.code.strip(),
-                    SmsCode.used.is_(False),
                     SmsCode.expires_at > datetime.now(timezone.utc),
                 )
                 .order_by(SmsCode.created_at.desc())
@@ -107,7 +107,6 @@ async def register(req: RegisterReq) -> dict:
         # username 用手机号兜底（NOT NULL），phone 为正式登录标识
         user = User(username=phone, phone=phone, password_hash=hash_password(req.password))
         db.add(user)
-        record.used = True
         await db.commit()
     logger.info(f"注册成功: phone={phone} (id={user.id})")
     return {"token": create_access_token({"sub": str(user.id)}), "user": _user_out(user)}
@@ -127,7 +126,11 @@ async def login(req: LoginReq) -> dict:
         logger.warning(f"登录失败: account={account}")
         raise HTTPException(status_code=401, detail="账号或密码错误")
     logger.info(f"登录成功: account={account} (super={user.is_super_admin})")
-    return {"token": create_access_token({"sub": str(user.id)}), "user": _user_out(user)}
+    expires = 60 * 24 * 30 if req.remember_me else None
+    return {
+        "token": create_access_token({"sub": str(user.id)}, expires_minutes=expires),
+        "user": _user_out(user),
+    }
 
 
 @router.get("/me")

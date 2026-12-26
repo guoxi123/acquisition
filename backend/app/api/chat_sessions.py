@@ -3,7 +3,9 @@
 刷新页面后恢复用户的会话列表与消息历史。
 """
 
+import secrets
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -57,9 +59,49 @@ async def list_sessions(user: User = Depends(get_current_user)) -> dict:
                     "created_at": (s.updated_at or s.created_at).isoformat(),
                     "total_messages": s.total_messages,
                     "title": s.title or (first_user_msg.content[:40] if first_user_msg else "新会话"),
+                    "share_token": s.share_token,
                 }
             )
     return {"sessions": result}
+
+
+@router.post("/{session_id}/share")
+async def share_session_api(
+    session_id: str, user: User = Depends(get_current_user)
+) -> dict:
+    """生成会话只读分享 token（已有则复用）。"""
+    sid = uuid.UUID(session_id)
+    async with async_session() as db:
+        session = await db.get(MemorySession, sid)
+        if session is None:
+            raise HTTPException(status_code=404, detail="会话不存在")
+        if not session.share_token:
+            session.share_token = secrets.token_urlsafe(24)
+            session.shared_at = datetime.now(timezone.utc)
+            await db.commit()
+        return {"session_id": session_id, "share_token": session.share_token}
+
+
+@router.get("/shared/{token}")
+async def get_shared_session_api(token: str) -> dict:
+    """只读查看分享会话（持链接即可访问，无需登录）。"""
+    async with async_session() as db:
+        session = (
+            await db.execute(
+                select(MemorySession).where(MemorySession.share_token == token)
+            )
+        ).scalars().first()
+    if session is None:
+        raise HTTPException(status_code=404, detail="分享链接无效或已失效")
+    msgs = await get_messages(session.session_id)
+    return {
+        "session_id": str(session.session_id),
+        "title": session.title or "分享会话",
+        "messages": [
+            {"seq": m.sequence_number, "role": m.role.value, "content": m.content, "meta": m.meta}
+            for m in msgs
+        ],
+    }
 
 
 @router.get("/{session_id}/messages")
