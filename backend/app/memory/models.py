@@ -79,6 +79,10 @@ class MemorySession(Base):
         Uuid, ForeignKey("users.id"), nullable=True, index=True
     )
     title: Mapped[str | None] = mapped_column(String(100), nullable=True)  # 自定义标题；为空时取首条用户消息
+    share_token: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True, index=True
+    )  # 只读分享 token；为空表示未分享
+    shared_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

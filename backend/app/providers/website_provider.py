@@ -10,8 +10,8 @@ import httpx
 
 from app.core.retry import with_retry
 
-# TLD 必须 ≥2 位字母，排除 core@2.5.3 这类版本号
-EMAIL_RE = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z]{2,}")
+# 允许单字符 TLD，覆盖更多内部域名
+EMAIL_RE = re.compile(r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z]{1,}")
 PHONE_RE = re.compile(r"\+?\d[\d\s\-().]{7,}\d")
 UDDG_RE = re.compile(r"uddg=([^&\"]+)")
 

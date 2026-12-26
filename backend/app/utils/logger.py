@@ -31,12 +31,12 @@ def setup_logger(log_dir="logs", console_log_level="INFO", file_log_level="DEBUG
             retention="30 days",  # 保留30天
             format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} - {message}",
             level=file_log_level,
-            encoding="utf-8"  # 添加UTF-8编码支持，解决中文乱码问题
-            # enqueue=True  启用异步日志记录，避免阻塞调用
+            encoding="utf-8",  # 添加UTF-8编码支持，解决中文乱码问题
+            enqueue=True  # 启用异步日志记录，避免阻塞调用
         )
         
         # 注册程序退出时的处理函数，确保所有日志都被写入
-        atexit.register(lambda: logger.complete() if hasattr(logger, 'complete') else None)
+        # atexit.register(lambda: logger.complete() if hasattr(logger, 'complete') else None)
     except OSError as e:
         # 文件系统错误（权限不足、磁盘满等）— 降级到纯控制台日志
         logger.remove()

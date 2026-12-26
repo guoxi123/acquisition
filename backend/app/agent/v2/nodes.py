@@ -58,10 +58,8 @@ async def check_cancel(msg_id: str) -> None:
             if msg and (msg.meta or {}).get("cancelled"):
                 logger.info(f"[check_cancel] 检测到取消信号，停止执行: msg={msg_id}")
                 raise CancelledByUser()
-    except CancelledByUser:
-        raise
-    except Exception:
-        pass  # DB 查询失败不阻塞主流程
+    except Exception as e:
+        logger.debug(f"[check_cancel] 检查取消信号失败: {e}")  # DB 查询失败不阻塞主流程
 
 
 async def update_progress(msg_id: str, step: str, message: str, status: str = "done"):

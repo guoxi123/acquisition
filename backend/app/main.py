@@ -62,4 +62,8 @@ app.include_router(chat_stream.router)
 
 @app.get("/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "env": settings.app_env}
+    return {
+        "status": "ok",
+        "env": settings.app_env,
+        "database_url": settings.database_url,
+    }

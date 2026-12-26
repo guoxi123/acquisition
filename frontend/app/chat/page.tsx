@@ -16,6 +16,7 @@ import {
   getSessionMessages,
   listSessions,
   renameSession,
+  shareSession,
   streamChat,
   type AuthMe,
   type ChatSession,
@@ -345,6 +346,19 @@ export default function ChatPage() {
                             setTimeout(() => setToast(null), 2000);
                           });
                       };
+                      const doShare = () => {
+                        shareSession(s.session_id)
+                          .then(({ share_token }) => {
+                            const url = `${window.location.origin}/chat?share=${share_token}`;
+                            navigator.clipboard?.writeText(url);
+                            setToast("分享链接已复制");
+                            setTimeout(() => setToast(null), 2000);
+                          })
+                          .catch((err) => {
+                            setToast(err instanceof Error ? err.message : String(err));
+                            setTimeout(() => setToast(null), 2000);
+                          });
+                      };
                       return (
                         <div key={s.session_id} className={itemCls}>
                           {isRenaming ? (
@@ -395,6 +409,16 @@ export default function ChatPage() {
                                 title="重命名"
                               >
                                 ✏
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  doShare();
+                                }}
+                                className="hidden shrink-0 text-xs text-zinc-500 hover:text-cyan-400 group-hover:inline"
+                                title="分享"
+                              >
+                                🔗
                               </button>
                               <button
                                 onClick={(e) => {

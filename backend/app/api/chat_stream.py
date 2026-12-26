@@ -83,7 +83,7 @@ async def chat_stream(
             session = await db.get(MemorySession, uuid.UUID(req.thread_id))
         if session is None:
             raise HTTPException(404, "会话不存在")
-        if session.user_id != user.id and not user.is_super_admin:
+        if session.user_id != user.id and not user.is_super_admin and not session.share_token:
             raise HTTPException(403, "无权访问此会话")
         thread_id = req.thread_id
         session_uuid = uuid.UUID(thread_id)
@@ -185,7 +185,7 @@ async def stream_events(
     """SSE 轮询 DB：content 增长 → delta；meta done → sellers + close。"""
     async with async_session() as db:
         session = await db.get(MemorySession, uuid.UUID(thread_id))
-    if session and session.user_id != user.id and not user.is_super_admin:
+    if session and session.user_id != user.id and not user.is_super_admin and not session.share_token:
         raise HTTPException(403, "无权访问此会话")
 
     async def event_gen():
@@ -249,7 +249,7 @@ async def stream_events(
 
             # done 未设且消息已超过 90s（task 多半已死/异常/reload）→ 主动收尾，避免前端永远等不到 done。
             # 不查 _tasks：多 worker 下 _tasks 进程内不共享，会误判孤儿、抢在 output_result 写 need_input 前覆盖。
-            # 不写 cancelled：避免覆盖 HITL 的 need_input（让前端正常弹补充 UI）。
+            # 超时统一标记 cancelled，便于前端展示中断状态并结束轮询。
             if not meta.get("done") and msg.created_at:
                 from datetime import datetime, timezone
                 from app.agent.v2.nodes import _write_msg
@@ -257,7 +257,7 @@ async def stream_events(
                 if _created.tzinfo is None:
                     _created = _created.replace(tzinfo=timezone.utc)
                 if (datetime.now(timezone.utc) - _created).total_seconds() > 90:
-                    await _write_msg(str(msg.message_id), meta_patch={"done": True})
+                    await _write_msg(str(msg.message_id), meta_patch={"done": True, "cancelled": True})
                     continue  # 下一轮读到 done，正常走下面的收尾发送
 
             if meta.get("done"):

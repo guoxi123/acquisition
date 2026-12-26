@@ -135,6 +135,7 @@ export type ChatSession = {
   created_at: string;
   total_messages: number;
   title: string;
+  share_token?: string | null;
 };
 
 export type ChatMsg = {
@@ -186,6 +187,19 @@ export async function renameSession(
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.detail || "重命名失败");
+  return data;
+}
+
+export async function shareSession(
+  sessionId: string,
+): Promise<{ session_id: string; share_token: string }> {
+  const token = getToken();
+  const res = await fetch(`${API_BASE}/api/chat/sessions/${sessionId}/share`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail || "生成分享链接失败");
   return data;
 }
 

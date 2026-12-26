@@ -18,12 +18,12 @@ def verify_password(password: str, hashed: str) -> bool:
     return bcrypt.checkpw(password.encode(), hashed.encode())
 
 
-def create_access_token(data: dict) -> str:
+def create_access_token(data: dict, expires_minutes: int | None = None) -> str:
     logger.debug(f"签发 token: sub={data.get('sub')}")
     to_encode = {
         **data,
         "exp": datetime.now(timezone.utc)
-        + timedelta(minutes=settings.jwt_expire_minutes),
+        + timedelta(minutes=expires_minutes or settings.jwt_expire_minutes),
     }
     return pyjwt.encode(to_encode, settings.jwt_secret, algorithm="HS256")
 

@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(ge
 class PlanUpdate(BaseModel):
     plan: UserPlan
     expires_at: datetime | None = None
+    reason: str | None = None
 
 
 @router.post("/users/{user_id}/plan")
@@ -37,11 +38,13 @@ async def update_user_plan(user_id: UUID, payload: PlanUpdate) -> dict:
         await db.commit()
         await db.refresh(user)
     logger.info(
-        f"[admin] 更新用户等级: {user.username} -> {payload.plan.value} (至 {payload.expires_at})"
+        f"[admin] 更新用户等级: {user.username} -> {payload.plan.value} "
+        f"(至 {payload.expires_at}, 原因: {payload.reason or '未填写'})"
     )
     return {
         "id": str(user.id),
         "username": user.username,
         "plan": user.plan.value,
         "plan_expires_at": user.plan_expires_at.isoformat() if user.plan_expires_at else None,
+        "reason": payload.reason,
     }
